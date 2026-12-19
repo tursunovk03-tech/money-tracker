@@ -601,6 +601,12 @@ function vHome(){
   const due=dueRec(),dueH=due.length?`<div class="card"><h2>К проведению <span class="tag warn">${due.length}</span></h2>${due.slice(0,4).map(x=>`<div class="row" style="cursor:default"><div class="dot" style="background:var(--s4)">${ico('repeat')}</div><div class="mid"><div class="t">${esc(x.n)}</div><div class="s">${esc(dlabel(x.next))} · ${money(x.a,acc(x.acc)?acc(x.acc).cur:'UZS')}</div></div><button class="btn sm" data-a="recpost" data-id="${x.id}">Провести</button><button class="btn sm sec" data-a="recskip" data-id="${x.id}">Пропуск</button></div>`).join('')}</div>`:'';
   const bal=w.b;
   const accs=`<div class="card"><h2>Счета <a data-a="tab" data-t="more">Все</a></h2><div class="strip">${S.acc.filter(a=>!a.arch).map(a=>`<div class="acc" data-a="accfilter" data-id="${a.id}"><div class="n">${esc(a.n)}</div><div class="v num">${smoney(bal[a.id],a.cur)}</div></div>`).join('')}<div class="acc" data-a="newacc" style="display:grid;place-items:center;color:var(--accent-d);font-weight:600">+ Счёт</div></div></div>`;
+  const openD=S.debt.filter(d=>debtLeft(d)>0).sort((a,b)=>((a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:(debtLeft(b)*rate(b.cur)-debtLeft(a)*rate(a.cur)))).slice(0,3);
+  const debtC=`<div class="card"><h2>Долги <a data-a="tab" data-t="plan" data-p="debts">Все</a></h2>
+   <div class="kpis" style="margin-bottom:8px"><div class="kpi" data-a="tab" data-t="plan" data-p="debts" style="cursor:pointer"><span>Мне должны</span><b class="num">${money(w.lent)}</b></div><div class="kpi" data-a="tab" data-t="plan" data-p="debts" style="cursor:pointer"><span>Я должен</span><b class="num">${money(w.owe)}</b></div></div>
+   ${openD.map(d=>{const od=d.due&&d.due<today();return`<div class="pill-row"><span>${d.dir==='l'?'→':'←'} ${esc(d.who)}${od?' <span class="tag warn">просрочен</span>':(d.due?' <span class="s" style="color:var(--ink2);font-size:12px">до '+esc(dfmt(d.due))+'</span>':'')}</span><span class="num" style="color:var(--ink);font-weight:600">${money(debtLeft(d),d.cur)}</span></div>`}).join('')}
+   <div class="chips" style="margin-top:10px">${DQM.map(x=>`<button class="chip" data-a="dq" data-m="${x[0]}">${x[1]}</button>`).join('')}</div>
+   <div class="note" style="margin-top:8px">Долги не входят в доходы и расходы.</div></div>`;
   const bd=budgetRows(3);
   const budH=(bd.tot>0||bd.items.length)?`<div class="card"><h2>Бюджет месяца <a data-a="tab" data-t="plan" data-p="bud">Все</a></h2>${bd.tot>0?barRow('Весь месяц',ms,bd.tot,'_all'):''}${bd.items.map(x=>barRow(x.n,x.sp,x.lim,x.id)).join('')}</div>`:'';
   const last=S.txns.slice(-6).reverse();
@@ -617,7 +623,7 @@ function vHome(){
   <div class="card hero"><div class="cap">Капитал</div><div class="big num">${numHtml(w.net,'UZS')}</div><div class="sub">${parts.map(esc).join(' · ')||'Добавьте счета и операции'}</div>
   <div class="trio"><div><span>Доходы</span><b class="num">${mshort(inc)}</b></div><div><span>Расходы</span><b class="num">${mshort(exp)}</b></div><div><span>Итог</span><b class="num">${mshort(inc-exp)}</b></div></div>${meter}</div>
   <div class="quick"><div class="in"><input id="q" placeholder="кофе 25000 · +зарплата 8 млн" enterkeyhint="done" autocomplete="off" autocapitalize="sentences"></div><button class="go" data-a="quickadd" aria-label="Добавить">${ico('check')}</button></div><div class="pv" id="pv"></div>
-  ${debtH}${dueH}${accs}${budH}${insH}${ops}${goalH}`;
+  ${debtH}${dueH}${accs}${debtC}${budH}${insH}${ops}${goalH}`;
 }
 function opsFiltered(){
   const r=P.t==='a'&&!OPS.day?['0000-01-01','9999-12-31']:(OPS.day?[OPS.day,OPS.day]:prange(P));
@@ -634,8 +640,8 @@ function opsFiltered(){
 }
 function opsList(){
   const list=opsFiltered();if(!list.length)return`<div class="empty"><b>Ничего не найдено</b>Измените период или фильтры.</div>`;
-  let inc=0,exp=0;list.forEach(t=>{if(t.k==='i')inc+=t.base;if(t.k==='e')exp+=t.base});
-  let h=`<div class="kpis" style="margin-bottom:6px"><div class="kpi"><span>Расходы</span><b class="num">${money(exp)}</b></div><div class="kpi"><span>Доходы</span><b class="num">${money(inc)}</b></div></div>`;
+  let inc=0,exp=0,dout=0,din=0;list.forEach(t=>{if(t.k==='i')inc+=t.base;if(t.k==='e')exp+=t.base;if(t.k==='do')dout+=t.base;if(t.k==='di')din+=t.base});
+  let h=OPS.k==='debt'?`<div class="kpis" style="margin-bottom:6px"><div class="kpi"><span>Ушло (дал / вернул)</span><b class="num">${money(dout)}</b></div><div class="kpi"><span>Пришло (взял / вернули)</span><b class="num">${money(din)}</b></div></div>`:`<div class="kpis" style="margin-bottom:6px"><div class="kpi"><span>Расходы</span><b class="num">${money(exp)}</b></div><div class="kpi"><span>Доходы</span><b class="num">${money(inc)}</b></div></div>`;
   let cur='',n=0;
   const dayTot={};list.forEach(t=>{if(t.k==='e')dayTot[t.d]=(dayTot[t.d]||0)+t.base});
   for(const t of list){if(n++>600){h+=`<div class="note" style="text-align:center">Показаны последние 600. Сузьте период.</div>`;break}
@@ -670,6 +676,15 @@ function vStats(){
    <div class="kpi"><span>Операций расхода</span><b class="num">${ex.length}</b></div>
    <div class="kpi"><span>Самая крупная трата</span><b class="num">${big?money(big):'—'}</b></div></div>`;
   let h=topBar('Аналитика')+periodBar(['w','m','y','a'])+`<div class="card">${kp}</div>`;
+  if(S.debt.length){
+    const f=debtFlows(r),w2=worth(),net=f.took+f.back-f.gave-f.paid,top=S.debt.filter(d=>debtLeft(d)>0).sort((a,b)=>debtLeft(b)*rate(b.cur)-debtLeft(a)*rate(a.cur)).slice(0,5);
+    const row=(n,v,s)=>`<div class="pill-row"><span>${n}</span><span class="num" style="color:var(--ink);font-weight:600">${v?s+money(v):'—'}</span></div>`;
+    h+=`<div class="card"><h2>Долги за период <a data-a="tab" data-t="plan" data-p="debts">Открыть</a></h2><div class="note" style="margin:-4px 0 8px">Считаются отдельно, в доходы и расходы не входят.</div>
+     ${row('Дал в долг (ушло)',f.gave,'−')}${row('Мне вернули (пришло)',f.back,'+')}${row('Взял в долг (пришло)',f.took,'+')}${row('Я вернул (ушло)',f.paid,'−')}
+     <div class="sep"></div>${row('Движение по долгам',Math.abs(net),net<0?'−':net>0?'+':'')}
+     <div class="kpis" style="margin-top:10px"><div class="kpi"><span>Мне должны</span><b class="num">${money(w2.lent)}</b></div><div class="kpi"><span>Я должен</span><b class="num">${money(w2.owe)}</b></div><div class="kpi"><span>Чистая позиция</span><b class="num">${smoney(w2.lent-w2.owe,'UZS')}</b></div></div>
+     ${top.length?`<div class="sep"></div>${top.map(d=>`<div class="pill-row"><span>${d.dir==='l'?'→':'←'} ${esc(d.who)}</span><span class="num" style="color:var(--ink);font-weight:600">${money(debtLeft(d),d.cur)}</span></div>`).join('')}`:''}</div>`;
+  }
   if(!S.txns.length)return h+`<div class="card"><div class="empty"><b>Нет данных</b>Добавьте операции на главной.<br><br><button class="btn sm sec" data-a="demo" style="margin:auto">Показать на примере</button></div></div>`;
   /* структура расходов */
   const cs=catSums(r,'e');
@@ -886,7 +901,7 @@ function syncX(){
 function renderTx(){
   if(!TXOV)return;
   const a=acc(X.acc),cur=a?a.cur:'UZS',b=acc(X.acc2),isT=X.k==='t';
-  const kinds=[['e','Расход'],['i','Доход'],['t','Перевод']];
+  const kinds=[['e','Расход'],['i','Доход'],['t','Перевод']].concat(X.id?[]:[['d','Долг']]);
   const tpl=!X.id&&!isT?recentTemplates().filter(t=>t.k===X.k):[];
   const notes=[...new Set(S.txns.slice(-200).map(t=>t.note).filter(Boolean))].slice(-40);
   let body=`<div class="seg" style="margin-bottom:12px">${kinds.map(k=>`<button data-a="txk" data-k="${k[0]}" class="${X.k===k[0]?'on':''}">${k[1]}</button>`).join('')}</div>`;
@@ -1111,6 +1126,103 @@ function unDemo(){
     S.txns=S.txns.filter(t=>!t.dm);S.goal=S.goal.filter(x=>!x.dm);S.debt=S.debt.filter(x=>!x.dm);S.rec=S.rec.filter(x=>!x.dm);
     ['a_card','a_cash','a_usd'].forEach(id=>{const a=acc(id);if(a)a.b0=0});S.bud={};S.set.demo=false;save();render(true)},1);
 }
+/* ====== долги: быстрый ввод (дал / взял / мне вернули / я вернул) ====== */
+function createDebt(o){
+  const nd={id:'d_'+uid(),dir:o.dir,cur:o.cur,pay:[],who:o.who,a:o.a,d:o.d||today(),due:o.due||'',note:o.note||''};
+  if(o.aid&&acc(o.aid)){const ac=acc(o.aid);const amt=Math.round(o.a*rate(nd.cur)/rate(ac.cur)*100)/100;
+    const t=addTx({k:o.dir==='l'?'do':'di',amt,acc:o.aid,d:nd.d,note:(o.dir==='l'?'Дал в долг: ':'Взял в долг: ')+o.who,cat:null,base:o.a*rate(nd.cur),link:{t:'d',id:nd.id,pid:'init'}});nd.tx=t.id;S.set.lastAcc=o.aid}
+  S.debt.push(nd);DBF=o.dir;return nd;
+}
+function repayDebt(d,v,aid,dt){
+  const p={id:uid(),d:dt||today(),a:v,acc:aid||''};
+  if(aid&&acc(aid)){const ac=acc(aid);const amt=Math.round(v*rate(d.cur)/rate(ac.cur)*100)/100;
+    const t=addTx({k:d.dir==='l'?'di':'do',amt,acc:aid,d:p.d,note:(d.dir==='l'?'Вернул долг: ':'Возврат долга: ')+d.who,cat:null,base:v*rate(d.cur),link:{t:'d',id:d.id,pid:p.id}});p.tx=t.id;S.set.lastAcc=aid}
+  d.pay.push(p);return p;
+}
+let DQ=null;
+const DQM=[['l','Дал'],['b','Взял'],['rl','Мне вернули'],['rb','Я вернул']];
+function dqOpen(m){const dir=m==='rl'?'l':'b';return S.debt.filter(d=>d.dir===dir&&debtLeft(d)>0).sort((a,b)=>((a.due||'9')<(b.due||'9')?-1:1))}
+function dqSync(ov){
+  const m={who:'q-w',a:'q-a',d:'q-d',due:'q-due',note:'q-note',acc:'q-acc',did:'q-did',cur:'q-cur'};
+  for(const k in m){const e=$('#'+m[k],ov);if(e)DQ[k]=e.value}
+}
+function debtQuick(pre){
+  const a0=pickAcc(null);
+  DQ=Object.assign({m:'l',who:'',a:'',cur:'UZS',d:today(),due:'',note:'',acc:a0?a0.id:'',did:''},pre||{});
+  openSheet({title:'Долг',body:'',foot:'<button class="btn" id="q-ok">Сохранить</button>',mount:ov=>{
+    ov.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;
+      dqSync(ov);if(b.dataset.q==='mode'){DQ.m=b.dataset.m;DQ.did='';DQ.a=''}
+      else if(b.dataset.q==='today'){DQ.d=addD(today(),+b.dataset.n)}
+      dqDraw(ov)});
+    $('#q-ok',ov).onclick=()=>dqSave(ov);
+    dqDraw(ov);
+  }});
+}
+function dqDraw(ov){
+  const rep=DQ.m==='rl'||DQ.m==='rb',ac=acc(DQ.acc);
+  let body=`<div class="seg" style="margin-bottom:12px;font-size:13px">${DQM.map(x=>`<button data-q="mode" data-m="${x[0]}" class="${DQ.m===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>`;
+  if(!rep){
+    const names=[...new Set(S.debt.map(d=>d.who))];
+    body+=fld('q-w',DQ.m==='l'?'Кому дали':'У кого взяли',`<input id="q-w" value="${esc(DQ.who)}" list="q-names" autocomplete="off" placeholder="Имя или организация"><datalist id="q-names">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`);
+    body+=`<div class="f2">${fld('q-a','Сумма',inp('q-a',DQ.a,'inputmode="decimal" autocomplete="off" placeholder="0"'))}${fld('q-cur','Валюта',sel('q-cur',CURS.map(c=>[c,c]),DQ.cur))}</div>`;
+    body+=fld('q-acc',DQ.m==='l'?'Списать со счёта':'Зачислить на счёт',sel('q-acc',[['','Без движения денег']].concat(accOpts(null,DQ.acc)),DQ.acc));
+    body+=`<div class="f2">${fld('q-d','Дата',inp('q-d',DQ.d,'type="date"'))}${fld('q-due','Вернуть до',inp('q-due',DQ.due,'type="date"'))}</div>`;
+    body+=fld('q-note','Комментарий',inp('q-note',DQ.note,'placeholder="Необязательно"'));
+  }else{
+    const list=dqOpen(DQ.m);
+    if(!list.length)body+=`<div class="empty"><b>${DQ.m==='rl'?'Вам никто не должен':'Вы никому не должны'}</b>Сначала запишите долг: «Дал» или «Взял».</div>`;
+    else{
+      if(!list.find(d=>d.id===DQ.did)){DQ.did=list[0].id;DQ.a=''}
+      const d=S.debt.find(x=>x.id===DQ.did),left=debtLeft(d);
+      if(!DQ.a)DQ.a=String(left);
+      body+=fld('q-did',DQ.m==='rl'?'Кто вернул':'Кому вернули',sel('q-did',list.map(x=>[x.id,x.who+' · осталось '+money(debtLeft(x),x.cur,1)]),DQ.did));
+      body+=`<div class="amt-in"><input id="q-a" inputmode="decimal" autocomplete="off" value="${esc(DQ.a)}"><span class="cu">${d.cur==='UZS'?'сум':SYM[d.cur]}</span></div><div class="note" style="margin:-4px 2px 10px">Можно вернуть часть: остаток уменьшится.</div>`;
+      body+=fld('q-acc',DQ.m==='rl'?'Зачислить на счёт':'Списать со счёта',sel('q-acc',[['','Без движения денег']].concat(accOpts(null,DQ.acc)),DQ.acc));
+      body+=fld('q-d','Дата',inp('q-d',DQ.d,'type="date"'));
+    }
+  }
+  body+=`<p class="note">Долги считаются отдельно и не входят в доходы и расходы. Их итоги — на главной и в «Аналитике».</p>`;
+  $('.bd',ov).innerHTML=body;
+  const sw=$('#q-did',ov);sw&&sw.addEventListener('change',()=>{dqSync(ov);DQ.a='';dqDraw(ov)});
+  const sc=$('#q-acc',ov);void sc;
+  const f=$('#q-w',ov)||$('#q-a',ov);f&&!DQ._f&&(DQ._f=1,setTimeout(()=>{try{f.focus()}catch(e){}},80));
+}
+function dqSave(ov){
+  dqSync(ov);const rep=DQ.m==='rl'||DQ.m==='rb',a=evalAmt(DQ.a);
+  if(!(a>0)){toast('Введите сумму');hapN('error');return}
+  if(!rep){
+    const who=(DQ.who||'').trim();if(!who){toast('Укажите, кто');hapN('error');return}
+    createDebt({dir:DQ.m,who,a,cur:DQ.cur,d:DQ.d,due:DQ.due,note:(DQ.note||'').trim(),aid:DQ.acc});
+    save();hapN('success');closeSheet(ov);render(true);
+    toast((DQ.m==='l'?'Дал в долг ':'Взял в долг ')+who+' · '+money(a,DQ.cur,1));
+  }else{
+    const d=S.debt.find(x=>x.id===DQ.did);if(!d){toast('Выберите долг');return}
+    if(a>debtLeft(d)+1e-6){toast('Больше остатка долга');hapN('error');return}
+    repayDebt(d,a,DQ.acc,DQ.d);save();hapN('success');closeSheet(ov);render(true);
+    toast((DQ.m==='rl'?'Вернули: ':'Вернул: ')+d.who+' · '+money(a,d.cur,1));
+  }
+}
+/* «дал Алишеру 500к», «взял у Бобура 2 млн», «Алишер вернул 200к», «вернул Бобуру 1 млн» */
+function parseDebtQuick(s){
+  const p=parseQuick(s);if(!p||!(p.amt>0))return null;
+  const n=(p.note||'').trim();let m;
+  const base={a:String(p.amt),cur:p.cur||'UZS'};
+  const stem=w=>{w=w.toLowerCase();return w.length>5?w.slice(0,w.length-2):w.length>3?w.slice(0,w.length-1):w};
+  const find=(dir,who)=>{const st=stem(who);return S.debt.find(d=>d.dir===dir&&debtLeft(d)>0&&d.who.toLowerCase().includes(st))};
+  if((m=n.match(/^(?:дал|дала|одолжил|одолжила|дали)\s+(?:в\s+долг\s+)?(.+)$/i)))return Object.assign({m:'l',who:cap(m[1])},base);
+  if((m=n.match(/^(?:взял|взяла|занял|заняла|одолжил[аи]?)\s+(?:в\s+долг\s+)?у\s+(.+)$/i)||n.match(/^(?:взял|взяла|занял|заняла)\s+(?:в\s+долг\s+)?(.+)$/i)))return Object.assign({m:'b',who:cap(m[1].replace(/^у\s+/i,''))},base);
+  if((m=n.match(/^(?:вернул|вернула|отдал|отдала)\s+(.+)$/i))){const d=find('b',m[1]);return Object.assign({m:'rb',who:m[1],did:d?d.id:''},base)}
+  if((m=n.match(/^(.+?)\s+(?:вернул|вернула|вернули|отдал|отдала)$/i))){const d=find('l',m[1]);return Object.assign({m:'rl',who:m[1],did:d?d.id:''},base)}
+  return null;
+}
+/* итоги долгов за период: считаются отдельно от доходов и расходов */
+function debtFlows(r){
+  const f={gave:0,took:0,back:0,paid:0};
+  S.debt.forEach(d=>{const rt=rate(d.cur);
+    if(d.d>=r[0]&&d.d<=r[1]){if(d.dir==='l')f.gave+=d.a*rt;else f.took+=d.a*rt}
+    d.pay.forEach(p=>{if(p.d>=r[0]&&p.d<=r[1]){if(d.dir==='l')f.back+=p.a*rt;else f.paid+=p.a*rt}})});
+  return f;
+}
 /* ====== действия ====== */
 function renderNav(){
   const it=[['home','Главная','home'],['ops','Операции','list'],['add','','plus'],['stats','Аналитика','chart'],['plan','Планы','target']];
@@ -1123,14 +1235,15 @@ function render(keep){
 }
 function wire(){
   const q=$('#q');
-  if(q){const pv=$('#pv');q.addEventListener('input',()=>{const p=parseQuick(q.value);if(!p||!(p.amt>0)){pv.innerHTML='';return}const a=pickAcc(p.cur);pv.innerHTML=`<b>${KN[p.kind]}</b> · ${money(p.amt,p.cur||(a?a.cur:'UZS'),1)}${p.cat&&cat(p.cat)?' · '+esc(cat(p.cat).n):''}${p.note?' · '+esc(p.note):''}${a?' · '+esc(a.n):''}`});
+  if(q){const pv=$('#pv');q.addEventListener('input',()=>{const dq0=parseDebtQuick(q.value);if(dq0){pv.innerHTML='<b>Долг</b> · '+({l:'дал',b:'взял',rl:'мне вернули',rb:'я вернул'})[dq0.m]+' · '+esc(dq0.who)+' · '+money(+dq0.a,dq0.cur,1)+' · не входит в доходы и расходы';return}const p=parseQuick(q.value);if(!p||!(p.amt>0)){pv.innerHTML='';return}const a=pickAcc(p.cur);pv.innerHTML=`<b>${KN[p.kind]}</b> · ${money(p.amt,p.cur||(a?a.cur:'UZS'),1)}${p.cat&&cat(p.cat)?' · '+esc(cat(p.cat).n):''}${p.note?' · '+esc(p.note):''}${a?' · '+esc(a.n):''}`});
     q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ACT.quickadd()}})}
   const oq=$('#oq');if(oq)oq.addEventListener('input',()=>{OPS.q=oq.value;$('#ops-list').innerHTML=opsList()});
   const oa=$('#oacc');if(oa)oa.addEventListener('change',()=>{OPS.acc=oa.value;$('#ops-list').innerHTML=opsList()});
   const oc=$('#ocat');if(oc)oc.addEventListener('change',()=>{OPS.cat=oc.value;$('#ops-list').innerHTML=opsList()});
 }
 function quickAdd(){
-  const q=$('#q');const p=parseQuick(q.value);
+  const q=$('#q');const dqp=parseDebtQuick(q.value);if(dqp){q.value='';$('#pv').innerHTML='';debtQuick(dqp);return}
+  const p=parseQuick(q.value);
   if(!p||!(p.amt>0)){toast('Не вижу суммы. Напишите, например: кофе 25000');hapN('error');return}
   const a=pickAcc(p.cur);if(!a){toast('Нет счёта в '+p.cur+'. Добавьте его в разделе Ещё');return}
   const cid=p.cat||(p.kind==='i'?'othi':'oth');
@@ -1149,7 +1262,8 @@ const ACT={
   closesheet:()=>closeSheet(),
   edittx:d=>txSheet(d.id),
   quickadd:quickAdd,
-  txk:d=>{syncX();if(X.k!==d.k){if((X.k==='i')!==(d.k==='i'))X.cat='';X.k=d.k;X.manual=false;if(d.k==='t'&&!X.acc2){const o=S.acc.find(a=>!a.arch&&a.id!==X.acc);X.acc2=o?o.id:''}}renderTx()},
+  dq:d=>debtQuick({m:d.m}),
+  txk:d=>{if(d.k==='d'){const o=TXOV;closeSheet(o);debtQuick();return}syncX();if(X.k!==d.k){if((X.k==='i')!==(d.k==='i'))X.cat='';X.k=d.k;X.manual=false;if(d.k==='t'&&!X.acc2){const o=S.acc.find(a=>!a.arch&&a.id!==X.acc);X.acc2=o?o.id:''}}renderTx()},
   txcat:d=>{X.cat=d.id;X.manual=true;$$('#x-cats .chip',TXOV).forEach(c=>c.classList.toggle('on',c.dataset.id===d.id))},
   txd:d=>{X.d=addD(today(),+d.n);const e=$('#x-d',TXOV);if(e)e.value=X.d},
   usetpl:d=>{syncX();const t=recentTemplates().filter(x=>x.k===X.k)[+d.i];if(!t)return;X.note=t.note;X.cat=t.cat;X.manual=true;if(acc(t.acc))X.acc=t.acc;X.amt=String(t.amt);renderTx()},

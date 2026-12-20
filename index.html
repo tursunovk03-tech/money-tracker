@@ -600,13 +600,15 @@ function vHome(){
     meter=`<div class="meter"><i style="width:${Math.min(100,ms/bt*100)}%"></i></div><div class="hint">${left>=0?`Бюджет месяца: осталось ${money(left)} · около ${money(left/dl)} в день`:`Бюджет месяца превышен на ${money(-left)}`}</div>`}
   const due=dueRec(),dueH=due.length?`<div class="card"><h2>К проведению <span class="tag warn">${due.length}</span></h2>${due.slice(0,4).map(x=>`<div class="row" style="cursor:default"><div class="dot" style="background:var(--s4)">${ico('repeat')}</div><div class="mid"><div class="t">${esc(x.n)}</div><div class="s">${esc(dlabel(x.next))} · ${money(x.a,acc(x.acc)?acc(x.acc).cur:'UZS')}</div></div><button class="btn sm" data-a="recpost" data-id="${x.id}">Провести</button><button class="btn sm sec" data-a="recskip" data-id="${x.id}">Пропуск</button></div>`).join('')}</div>`:'';
   const bal=w.b;
-  const accs=`<div class="card"><h2>Счета <a data-a="tab" data-t="more">Все</a></h2><div class="strip">${S.acc.filter(a=>!a.arch).map(a=>`<div class="acc" data-a="accfilter" data-id="${a.id}"><div class="n">${esc(a.n)}</div><div class="v num">${smoney(bal[a.id],a.cur)}</div></div>`).join('')}<div class="acc" data-a="newacc" style="display:grid;place-items:center;color:var(--accent-d);font-weight:600">+ Счёт</div></div></div>`;
+  const accs=`<div class="card"><h2>Счета <a data-a="tab" data-t="more">Все</a></h2><div class="strip">${S.acc.filter(a=>!a.arch).map(a=>`<div class="acc" data-a="accfilter" data-id="${a.id}"><div class="n">${esc(a.n)}</div><div class="v num">${smoney(bal[a.id],a.cur)}</div></div>`).join('')}<div class="acc" data-a="newacc" style="display:grid;place-items:center;color:var(--accent-d);font-weight:600">+ Счёт</div></div><div class="chips" style="margin-top:10px"><button class="chip" data-a="recon">Сверить остаток</button><button class="chip" data-a="startbal">Стартовые остатки</button></div></div>`;
   const openD=S.debt.filter(d=>debtLeft(d)>0).sort((a,b)=>((a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:(debtLeft(b)*rate(b.cur)-debtLeft(a)*rate(a.cur)))).slice(0,3);
   const debtC=`<div class="card"><h2>Долги <a data-a="tab" data-t="plan" data-p="debts">Все</a></h2>
    <div class="kpis" style="margin-bottom:8px"><div class="kpi" data-a="tab" data-t="plan" data-p="debts" style="cursor:pointer"><span>Мне должны</span><b class="num">${money(w.lent)}</b></div><div class="kpi" data-a="tab" data-t="plan" data-p="debts" style="cursor:pointer"><span>Я должен</span><b class="num">${money(w.owe)}</b></div></div>
    ${openD.map(d=>{const od=d.due&&d.due<today();return`<div class="pill-row"><span>${d.dir==='l'?'→':'←'} ${esc(d.who)}${od?' <span class="tag warn">просрочен</span>':(d.due?' <span class="s" style="color:var(--ink2);font-size:12px">до '+esc(dfmt(d.due))+'</span>':'')}</span><span class="num" style="color:var(--ink);font-weight:600">${money(debtLeft(d),d.cur)}</span></div>`}).join('')}
    <div class="chips" style="margin-top:10px">${DQM.map(x=>`<button class="chip" data-a="dq" data-m="${x[0]}">${x[1]}</button>`).join('')}</div>
    <div class="note" style="margin-top:8px">Долги не входят в доходы и расходы.</div></div>`;
+  const needBal=!S.txns.length&&!S.acc.some(a=>a.b0);
+  const balC=needBal?`<div class="card"><h2>Сколько у вас денег сейчас?</h2><p class="note" style="margin:0 0 10px">Укажите остатки на счетах, и капитал посчитается сразу. Потом можно в любой момент сверить остаток: разница запишется в неизвестные расходы.</p><button class="btn" data-a="startbal" style="width:100%">Указать остатки</button></div>`:'';
   const bd=budgetRows(3);
   const budH=(bd.tot>0||bd.items.length)?`<div class="card"><h2>Бюджет месяца <a data-a="tab" data-t="plan" data-p="bud">Все</a></h2>${bd.tot>0?barRow('Весь месяц',ms,bd.tot,'_all'):''}${bd.items.map(x=>barRow(x.n,x.sp,x.lim,x.id)).join('')}</div>`:'';
   const last=S.txns.slice(-6).reverse();
@@ -623,7 +625,7 @@ function vHome(){
   <div class="card hero"><div class="cap">Капитал</div><div class="big num">${numHtml(w.net,'UZS')}</div><div class="sub">${parts.map(esc).join(' · ')||'Добавьте счета и операции'}</div>
   <div class="trio"><div><span>Доходы</span><b class="num">${mshort(inc)}</b></div><div><span>Расходы</span><b class="num">${mshort(exp)}</b></div><div><span>Итог</span><b class="num">${mshort(inc-exp)}</b></div></div>${meter}</div>
   <div class="quick"><div class="in"><input id="q" placeholder="кофе 25000 · +зарплата 8 млн" enterkeyhint="done" autocomplete="off" autocapitalize="sentences"></div><button class="go" data-a="quickadd" aria-label="Добавить">${ico('check')}</button></div><div class="pv" id="pv"></div>
-  ${debtH}${dueH}${accs}${debtC}${budH}${insH}${ops}${goalH}`;
+  ${debtH}${dueH}${balC}${accs}${debtC}${budH}${insH}${ops}${goalH}`;
 }
 function opsFiltered(){
   const r=P.t==='a'&&!OPS.day?['0000-01-01','9999-12-31']:(OPS.day?[OPS.day,OPS.day]:prange(P));
@@ -823,7 +825,7 @@ function vMore(){
   const accs=S.acc.map(a=>`<div class="row" data-a="editacc" data-id="${a.id}"><div class="dot" style="background:var(--accent)">${esc(a.n[0])}</div><div class="mid"><div class="t">${esc(a.n)}${a.arch?' <span class="tag">архив</span>':''}${a.inc===0?' <span class="tag">вне капитала</span>':''}</div><div class="s">${a.cur}</div></div><div class="amt num">${smoney(b[a.id],a.cur)}</div></div>`).join('');
   const ch=(t)=>S.cat.filter(c=>c.t===t).map(c=>`<button class="chip" data-a="editcat" data-id="${c.id}" style="${c.arch?'opacity:.5':''}"><i class="sw" style="background:${catCol(c)}"></i>${esc(c.n)}</button>`).join('');
   return topBar('Ещё')+`
-  <div class="card"><h2>Счета <a data-a="newacc">Добавить</a></h2>${accs}</div>
+  <div class="card"><h2>Счета <span><a data-a="recon">Сверить</a> &nbsp; <a data-a="newacc">Добавить</a></span></h2>${accs}<div class="chips" style="margin-top:8px"><button class="chip" data-a="startbal">Стартовые остатки</button></div></div>
   <div class="card"><h2>Категории расходов <a data-a="newcat" data-t="e">Добавить</a></h2><div class="chips">${ch('e')}</div><div class="sep"></div><h2>Категории доходов <a data-a="newcat" data-t="i">Добавить</a></h2><div class="chips">${ch('i')}</div></div>
   <div class="card"><h2>Настройки</h2>
    <div class="row" data-a="rates"><div class="mid"><div class="t">Курсы валют</div><div class="s">1 $ = ${nf0.format(S.set.rates.USD)} сум · пересчёт в сумы</div></div>${ico('r')}</div>
@@ -965,7 +967,7 @@ function accSheet(id){
   const a=id?acc(id):null,used=a&&S.txns.some(t=>t.acc===a.id||t.acc2===a.id);
   const o=openSheet({title:a?'Счёт':'Новый счёт',body:fld('a-n','Название',inp('a-n',a?a.n:'','placeholder="Например, Карта Uzcard"'))+
    `<div class="f2">${fld('a-cur','Валюта',sel('a-cur',CURS.map(c=>[c,c]),a?a.cur:'UZS').replace('<select','<select '+(used?'disabled':'')))}${fld('a-t','Тип',sel('a-t',[['card','Карта'],['cash','Наличные'],['bank','Банк / вклад'],['other','Другое']],a?a.t:'card'))}</div>`+
-   fld('a-b0','Начальный остаток',inp('a-b0',a?a.b0:'','inputmode="decimal" placeholder="0"'))+
+   fld('a-b0','Начальный остаток',inp('a-b0',a?a.b0:'','inputmode="decimal" placeholder="0"'))+(a?`<div class="pill-row" style="margin:-2px 0 8px"><span>Сейчас на счёте</span><span class="num">${smoney(balances()[a.id]||0,a.cur,1)}</span></div><button class="btn sec" data-a="recon" data-id="${a.id}" style="width:100%;margin-bottom:10px">Сверить остаток</button>`:'<p class="note" style="margin-top:-4px">Сколько денег на этом счёте уже есть.</p>')+
    fld('a-inc','Учитывать в капитале',sel('a-inc',[['1','Да'],['0','Нет']],a&&a.inc===0?'0':'1'))+(used?'<p class="note">Валюту нельзя менять, пока есть операции по счёту.</p>':''),
    foot:(a?`<button class="btn danger" data-a="delacc" data-id="${a.id}" aria-label="Удалить">${ico('trash')}</button><button class="btn sec" data-a="arcacc" data-id="${a.id}" style="flex:none">${a.arch?'Вернуть':'В архив'}</button>`:'')+`<button class="btn" id="a-ok">Сохранить</button>`,
    mount:ov=>$('#a-ok',ov).onclick=()=>{
@@ -1223,6 +1225,54 @@ function debtFlows(r){
     d.pay.forEach(p=>{if(p.d>=r[0]&&p.d<=r[1]){if(d.dir==='l')f.back+=p.a*rt;else f.paid+=p.a*rt}})});
   return f;
 }
+/* ====== стартовые остатки и сверка остатка ====== */
+function unkCat(t){
+  const id=t==='i'?'unk_i':'unk_e';let c=cat(id);
+  if(!c){c={id,n:t==='i'?'Неучтённые доходы':'Неизвестные расходы',t:t==='i'?'i':'e',c:t==='i'?4:3,kw:''};S.cat.push(c)}
+  return c;
+}
+function startBalSheet(){
+  const list=S.acc.filter(a=>!a.arch);
+  const has=S.txns.length>0;
+  openSheet({title:'Стартовые остатки',
+   body:`<p class="note" style="margin-top:0">Сколько денег лежало на каждом счёте, когда вы начали вести учёт. ${has?'Операции уже есть, поэтому сегодняшний остаток лучше поправить кнопкой «Сверить остаток»: разница запишется в неизвестные расходы.':'Если операций ещё нет, это и есть ваш остаток сейчас.'}</p>`+
+   list.map(a=>fld('sb-'+a.id,esc(a.n)+' · '+a.cur,inp('sb-'+a.id,a.b0||'','inputmode="decimal" placeholder="0"'))).join(''),
+   foot:`<button class="btn" id="sb-ok">Сохранить</button>`,
+   mount:ov=>$('#sb-ok',ov).onclick=()=>{
+     for(const a of list){const v=evalAmt(val('sb-'+a.id,ov)||'0');if(isNaN(v)){toast('Проверьте сумму: '+a.n);return}}
+     list.forEach(a=>{a.b0=evalAmt(val('sb-'+a.id,ov)||'0')});
+     save();hapN('success');closeSheet(ov);render(true);toast('Остатки сохранены')}});
+}
+function reconSheet(aid){
+  const list=S.acc.filter(a=>!a.arch);if(!list.length){toast('Сначала добавьте счёт');return}
+  let cur=acc(aid)&&!acc(aid).arch?aid:(acc(S.set.lastAcc)&&!acc(S.set.lastAcc).arch?S.set.lastAcc:list[0].id);
+  openSheet({title:'Сверить остаток',
+   body:fld('r-acc','Счёт',sel('r-acc',list.map(a=>[a.id,a.n+' · '+a.cur]),cur))+
+   `<div class="pill-row" style="margin:4px 0 10px"><span>По учёту сейчас</span><span class="num" id="r-now"></span></div>`+
+   fld('r-fact','Сколько на счёте на самом деле',inp('r-fact','','inputmode="decimal" placeholder="Введите фактический остаток" autocomplete="off"'))+
+   `<div class="note" id="r-diff" style="min-height:40px"></div>`+
+   fld('r-d','Дата',inp('r-d',today(),'type="date"')),
+   foot:`<button class="btn" id="r-ok">Скорректировать</button>`,
+   mount:ov=>{
+     const sync=()=>{
+       const a=acc(val('r-acc',ov));const now=balances()[a.id]||0;$('#r-now',ov).textContent=smoney(now,a.cur,1);
+       const raw=val('r-fact',ov);const el=$('#r-diff',ov);
+       if(!raw.trim()){el.textContent='Введите, сколько денег реально на счёте. Разницу приложение запишет само.';return}
+       const f=evalAmt(raw);if(isNaN(f)){el.textContent='Не получилось прочитать сумму';return}
+       const d=Math.round((f-now)*100)/100;
+       el.textContent=Math.abs(d)<0.005?'Остаток совпадает, ничего записывать не нужно.':(d<0?`Разница −${money(-d,a.cur,1)} запишется как расход «Неизвестные расходы».`:`Разница +${money(d,a.cur,1)} запишется как доход «Неучтённые доходы».`)};
+     ov.addEventListener('input',sync);ov.addEventListener('change',sync);sync();
+     $('#r-ok',ov).onclick=()=>{
+       const a=acc(val('r-acc',ov));const raw=val('r-fact',ov);
+       if(!raw.trim()){toast('Введите фактический остаток');return}
+       const f=evalAmt(raw);if(isNaN(f)){toast('Проверьте сумму');return}
+       const now=balances()[a.id]||0,d=Math.round((f-now)*100)/100;
+       if(Math.abs(d)<0.005){toast('Остаток совпадает');closeSheet(ov);return}
+       const k=d<0?'e':'i';
+       addTx({k,amt:Math.abs(d),acc:a.id,d:val('r-d',ov)||today(),note:'Корректировка остатка',cat:unkCat(k).id,adj:1});
+       S.set.lastAcc=a.id;save();hapN('success');closeSheet(ov);render(true);
+       toast((d<0?'Записан неизвестный расход ':'Записан неучтённый доход ')+money(Math.abs(d),a.cur,1))}}});
+}
 /* ====== действия ====== */
 function renderNav(){
   const it=[['home','Главная','home'],['ops','Операции','list'],['add','','plus'],['stats','Аналитика','chart'],['plan','Планы','target']];
@@ -1277,7 +1327,7 @@ const ACT={
   accfilter:d=>{OPS={q:'',k:'all',acc:d.id,cat:'',day:''};P={t:'a',ref:today()};TAB='ops';render()},
   plantab:d=>{PL=d.p;render(true)},
   dbf:d=>{DBF=d.f;render(true)},
-  newacc:()=>accSheet(),editacc:d=>accSheet(d.id),
+  newacc:()=>accSheet(),recon:d=>reconSheet(d.id),startbal:()=>startBalSheet(),editacc:d=>accSheet(d.id),
   newcat:d=>catSheet(null,d.t),editcat:d=>catSheet(d.id),
   newgoal:()=>goalSheet(),editgoal:d=>goalSheet(d.id),goalmoney:d=>goalMoney(d.id,d.m),delgdep:d=>delGoalDep(d.id,d.p),
   newdebt:()=>debtSheet(),editdebt:d=>debtSheet(d.id),debtpay:d=>debtPay(d.id),
